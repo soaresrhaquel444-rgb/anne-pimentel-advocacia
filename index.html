@@ -109,6 +109,14 @@ footer{background:var(--dark);color:#f3dfe7;padding:52px 0 90px}footer b{font-fa
 .reveal{opacity:0;transform:translateY(26px);transition:opacity .75s ease,transform .75s cubic-bezier(.22,.61,.36,1);will-change:opacity,transform}
 .reveal.in{opacity:1;transform:none}
 @media(prefers-reduced-motion:reduce){.reveal{opacity:1;transform:none;transition:none}}
+/* Desktop: as 3 matérias lado a lado, sem arraste, setas ou dots. Celular mantém o carrossel. */
+@media(min-width:821px){
+  .carousel{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));overflow:visible;scroll-snap-type:none;padding:6px 0}
+  .article{flex:none;width:auto;min-width:0;scroll-snap-align:none}
+  .article .body{display:flex;flex-direction:column;flex:1}
+  .article .body p{flex:1}
+  .drag-hint,.car-controls{display:none}
+}
 </style></head><body>
 <header><div class="wrap nav"><div class="brand"><b>Anne Bianca Pimentel</b><span>OAB/RO 8.490 · OAB/AM A2348</span></div>
 <nav><a href="#areas">Áreas</a><a href="#sobre">Sobre</a><a href="#materias">Matérias</a><a href="#contato">Contato</a></nav>
