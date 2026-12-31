@@ -172,7 +172,7 @@ footer{background:var(--dark);color:#f3dfe7;padding:52px 0 90px}footer b{font-fa
 </section>
 
 <section class="alt"><div class="wrap video">
-<div class="vplayer"><video id="anneVideo" src="anne-video-pcd.mp4" poster="anne-video-poster.jpg" autoplay muted loop playsinline preload="metadata"></video><button class="sound" id="soundBtn" aria-label="Ouvir com som">🔇</button></div>
+<div class="vplayer"><video id="anneVideo" src="anne-video-pcd.mp4" poster="anne-video-poster.jpg" muted loop playsinline preload="metadata"></video><button class="sound" id="soundBtn" aria-label="Ouvir com som desde o começo">🔇</button></div>
 <div><div class="kicker">Fala Conecta · Rádio Conecta 107,9 FM</div><h2 style="font-size:clamp(30px,5vw,46px);margin:12px 0">Aposentadoria da pessoa com deficiência</h2>
 <p style="color:var(--muted)">Em entrevista ao Fala Conecta, a doutora Anne explica os redutores de idade e de tempo de contribuição para a aposentadoria da pessoa com deficiência pelo INSS. Toque no ícone para ouvir com som.</p>
 <a class="btn" href="https://wa.me/5569992809037">Tirar minha dúvida no WhatsApp</a></div>
@@ -237,8 +237,26 @@ document.getElementById('next').onclick=()=>car.scrollBy({left:step(),behavior:'
 document.getElementById('prev').onclick=()=>car.scrollBy({left:-step(),behavior:'smooth'});
 car.addEventListener('scroll',()=>{const i=Math.round(car.scrollLeft/step());[...dots.children].forEach((d,j)=>d.classList.toggle('on',j===i))},{passive:true});
 const v=document.getElementById('anneVideo'),sb=document.getElementById('soundBtn');
-sb.onclick=e=>{e.stopPropagation();v.muted=!v.muted;sb.textContent=v.muted?'🔇':'🔊';sb.style.display=v.muted?'grid':'none'};
-v.onclick=()=>{if(!v.muted){v.muted=true;sb.textContent='🔇';sb.style.display='grid'}};
+/* Vídeo: prévia muda em loop só enquanto está na tela. Clicar (no vídeo ou no ícone)
+   recomeça do zero com som. Ao sair da tela no scroll, pausa imagem e voz; ao voltar,
+   só retoma sozinho se estiver mudo — com som, espera novo clique (que recomeça). */
+let videoInView=false;
+const showSoundBtn=()=>{sb.textContent=v.muted?'🔇':'🔊';sb.setAttribute('aria-label',v.muted?'Ouvir com som desde o começo':'Ouvir de novo desde o começo');sb.style.display='grid'};
+const playMutedPreview=()=>{v.muted=true;v.loop=true;showSoundBtn();const p=v.play();if(p)p.catch(()=>{})};
+const startWithSound=()=>{v.loop=false;v.muted=false;try{v.currentTime=0}catch(_){/* metadata ainda carregando: seek no loadedmetadata abaixo */}
+  if(v.readyState<1)v.addEventListener('loadedmetadata',()=>{v.currentTime=0},{once:true});
+  sb.style.display='none';const p=v.play();if(p)p.catch(()=>showSoundBtn())};
+sb.onclick=e=>{e.stopPropagation();startWithSound()};
+v.onclick=()=>{if(!v.muted&&!v.paused){playMutedPreview()}else{startWithSound()}};
+v.addEventListener('ended',()=>{if(videoInView)playMutedPreview();else{v.muted=true;v.loop=true;showSoundBtn()}});
+if('IntersectionObserver' in window){
+  new IntersectionObserver(entries=>{entries.forEach(en=>{
+    videoInView=en.isIntersecting&&en.intersectionRatio>=.35;
+    if(videoInView){if(v.muted&&v.paused)playMutedPreview()}
+    else if(!v.paused){v.pause();if(!v.muted)showSoundBtn()}
+  })},{threshold:[0,.35,.6]}).observe(v);
+}else{playMutedPreview()}
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&!v.paused){v.pause();if(!v.muted)showSoundBtn()}});
 /* Fade reveal: textos e cards surgem suaves conforme entram na tela. */
 (()=>{ 
   if(matchMedia('(prefers-reduced-motion: reduce)').matches||!('IntersectionObserver' in window))return;
